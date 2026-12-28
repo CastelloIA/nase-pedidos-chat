@@ -60,6 +60,13 @@
   }
   #newChatBtn:active { background: rgba(255,255,255,.3); }
 
+  #pestanas { flex: 0 0 auto; display: flex; background: var(--panel); border-bottom: 1px solid var(--border); }
+  #pestanas button { flex: 1; background: none; border: 0; border-bottom: 3px solid transparent; padding: 12px 8px 9px; font: inherit; font-size: .92rem; font-weight: 600; color: var(--text-dim); cursor: pointer; }
+  #pestanas button[aria-selected="true"] { color: var(--nase-secondary); border-bottom-color: var(--nase-primary); }
+  #stockFrame { display: none; flex: 1 1 auto; width: 100%; min-height: 0; border: 0; }
+  body.ver-stock #stockFrame { display: block; }
+  body.ver-stock #messages, body.ver-stock footer, body.ver-stock #newChatBtn { display: none; }
+
   main {
     flex: 1 1 auto;
     overflow-y: auto;
@@ -207,6 +214,11 @@
   </div>
   <button id="newChatBtn" title="Borrar esta conversación y empezar una nueva">🔄 Nuevo pedido</button>
 </header>
+
+<div id="pestanas" role="tablist">
+  <button type="button" role="tab" id="tabPedidos" aria-selected="true">📝 Pedidos</button>
+  <button type="button" role="tab" id="tabStock" aria-selected="false">📷 Stock</button>
+</div>
 
 <div id="pinOverlay" role="dialog" aria-modal="true" aria-labelledby="pinTitulo">
   <div id="pinBox">
@@ -660,5 +672,24 @@
 })();
 </script>
 
+<iframe id="stockFrame" title="Fotos de stock"></iframe>
+<script>
+// Pestañas: Pedidos (el chat) y Stock (stock.html dentro de esta misma página; el chat no se recarga)
+(function () {
+  const frame = document.getElementById('stockFrame'), tP = document.getElementById('tabPedidos'), tS = document.getElementById('tabStock'), msgs = document.getElementById('messages');
+  let scroll = 0;
+  function ver(stock) {
+    const estaba = document.body.classList.contains('ver-stock');
+    if (stock && !estaba) scroll = msgs.scrollTop;
+    if (stock && !frame.getAttribute('src')) frame.src = 'stock.html?dentro=1';
+    document.body.classList.toggle('ver-stock', stock);
+    tP.setAttribute('aria-selected', String(!stock)); tS.setAttribute('aria-selected', String(stock));
+    if (!stock && estaba) msgs.scrollTop = scroll;
+  }
+  tP.addEventListener('click', function () { ver(false); });
+  tS.addEventListener('click', function () { ver(true); });
+  if (location.hash === '#stock') ver(true);
+})();
+</script>
 </body>
 </html>

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fotos de stock — NASE</title>
+<style>
+  :root {
+    --nase-primary: #1FADAE; --nase-primary-dark: #148587; --nase-secondary: #0E6C99;
+    --bg: #eef2f5; --panel: #ffffff; --text: #1c2b33; --text-dim: #5c6b73; --border: #dfe6ea; --danger: #c0392b; --warn: #b9770e;
+    --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  header { padding: calc(14px + var(--safe-top)) 16px 14px; background: linear-gradient(135deg, var(--nase-secondary), var(--nase-primary)); color: #fff; display: flex; align-items: center; gap: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  header img { height: 34px; display: block; }
+  header .titles { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  header h1 { font-size: 1.05rem; margin: 0; font-weight: 700; }
+  header p { font-size: .76rem; margin: 2px 0 0; opacity: .9; }
+  html, body { overflow-x: hidden; }
+  main { max-width: 860px; margin: 0 auto; padding: 14px 12px calc(30px + var(--safe-bottom)); }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .card h2 { font-size: 1rem; margin: 0 0 8px; }
+  .dim { color: var(--text-dim); font-size: .86rem; line-height: 1.4; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; padding: 12px 16px; font-size: 1rem; cursor: pointer; background: var(--nase-primary); color: #fff; }
+  .btn:disabled { background: #b7c2c8; cursor: default; }
+  .btn.sec { background: #fff; color: var(--nase-secondary); border: 1px solid var(--border); }
+  .btn.peligro { background: #fff; color: var(--danger); border: 1px solid #f0c9c4; padding: 7px 12px; font-size: .85rem; }
+  .botones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  #estado { margin-top: 10px; font-size: .92rem; min-height: 1.2em; }
+  #estado.error { color: var(--danger); }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: .78rem; color: var(--text-dim); font-weight: 600; }
+  td select, td input { width: 100%; font-size: .9rem; padding: 7px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+  td input.cant { width: 90px; }
+  tr.duda td { background: #fff8e6; }
+  .aviso { color: var(--warn); font-size: .8rem; margin-top: 4px; }
+  .stock { font-size: .78rem; color: var(--text-dim); margin-top: 4px; }
+  .foto { border-top: 1px solid var(--border); padding: 10px 0; }
+  .foto:first-child { border-top: 0; }
+  .foto .cab { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .foto ul { margin: 6px 0 0; padding-left: 18px; font-size: .86rem; }
+  .chip { display: inline-block; font-size: .72rem; padding: 2px 8px; border-radius: 10px; background: #e3f6f6; color: var(--nase-primary-dark); margin-left: 6px; }
+  .chip.off { background: #eef0f2; color: var(--text-dim); }
+  .cargando { display: inline-block; width: 16px; height: 16px; border: 2px solid #cfe; border-top-color: var(--nase-primary); border-radius: 50%; animation: g 0.8s linear infinite; vertical-align: -3px; margin-right: 6px; }
+  @keyframes g { to { transform: rotate(360deg); } }
+  table { table-layout: fixed; } th.c-alb { width: 34%; } th.c-cant { width: 96px; }
+  td select { max-width: 100%; text-overflow: ellipsis; }
+  .col-alb-m { display: none; font-size: .8rem; color: var(--text-dim); margin-top: 6px; }
+  @media (max-width: 620px) { .txt-alb { display: none; } .col-alb-m { display: block; } th.c-cant { width: 78px; } td input.cant { width: 100%; } }
+  #pinOverlay { position: fixed; inset: 0; background: rgba(14,108,153,.96); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
+  #pinOverlay.visible { display: flex; }
+  #pinBox { background: #fff; border-radius: 14px; padding: 24px 20px; width: 100%; max-width: 320px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  #pinBox h2 { margin: 0 0 6px; font-size: 20px; color: #1c2b33; }
+  #pinBox p { margin: 0 0 16px; font-size: 14px; color: #5c6b73; }
+  #pinInput { width: 100%; font-size: 28px; letter-spacing: 10px; text-align: center; padding: 10px; border: 2px solid #dfe6ea; border-radius: 10px; }
+  #pinInput:focus { outline: none; border-color: #1FADAE; }
+  #pinBtn { margin-top: 14px; width: 100%; padding: 12px; font-size: 17px; border: 0; border-radius: 10px; background: #1FADAE; color: #fff; cursor: pointer; }
+  #pinBtn:disabled { background: #b7c2c8; }
+  #pinError { min-height: 20px; margin-top: 10px; font-size: 14px; color: #c0392b; }
+</style>
+</head>
+<body>
+
+<header>
+  <img src="nase-logo.png" alt="NASE">
+  <div class="titles">
+    <h1>Fotos de stock</h1>
+    <p>Mercancía que ya está en el almacén pero aún no tiene entrada en Delsol</p>
+  </div>
+</header>
+
+<div id="pinOverlay" role="dialog" aria-modal="true" aria-labelledby="pinTitulo">
+  <div id="pinBox">
+    <h2 id="pinTitulo">Introduce el PIN</h2>
+    <p>Solo te lo pedirá esta vez en este dispositivo.</p>
+    <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="PIN">
+    <button id="pinBtn" type="button">Entrar</button>
+    <div id="pinError" aria-live="polite"></div>
+  </div>
+</div>
+
+<main>
+  <section class="card">
+    <h2>Subir albarán o factura del proveedor</h2>
+    <div class="dim">Haz una foto al albarán o a la factura (o sube el PDF). Se leen los artículos y las cantidades; revísalos y pulsa <b>Guardar</b>.
+      Si Delsol dice que no hay stock de algo que sale aquí, los bots lo meterán igual en los pedidos de hoy y de mañana. Cuando le des entrada en Delsol ya no hace falta nada más.</div>
+    <div class="botones">
+      <button class="btn" id="camBtn" type="button">📷 Hacer foto</button>
+      <button class="btn sec" id="fileBtn" type="button">📄 Elegir foto o PDF</button>
+    </div>
+    <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+    <input type="file" id="fileInput" accept="image/*,application/pdf,.pdf" hidden>
+    <div id="estado" aria-live="polite"></div>
+  </section>
+
+  <section class="card" id="revision" hidden>
+    <h2 id="revTitulo">Revisa lo leído</h2>
+    <div class="dim" id="revDoc"></div>
+    <div class="dim" style="margin-top:6px">La cantidad va en <b>unidades de Delsol</b> (lo que pone entre paréntesis: paquetes, garrafas, unidades…). Si un artículo no es, cámbialo o elige «— No poner —».</div>
+    <div style="overflow-x:auto; margin-top:10px">
+      <table>
+        <thead><tr><th class="txt-alb c-alb">En el albarán</th><th>Artículo de Delsol</th><th class="c-cant">Cantidad</th></tr></thead>
+        <tbody id="filas"></tbody>
+      </table>
+    </div>
+    <div class="botones">
+      <button class="btn" id="guardarBtn" type="button">💾 Guardar</button>
+      <button class="btn sec" id="descartarBtn" type="button">Descartar</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Fotos subidas</h2>
+    <div class="dim">Los bots usan las de <b>hoy</b> y <b>ayer</b>, solo cuando Delsol dice 0 o negativo.</div>
+    <div id="lista" style="margin-top:8px"><span class="dim">Cargando…</span></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  const BASE = 'https://n8n.castelloia.com/webhook/';
+  const URL_LEER = BASE + 'nase-stock-foto-leer', URL_GUARDAR = BASE + 'nase-stock-foto-guardar', URL_LISTA = BASE + 'nase-stock-foto-lista', URL_BORRAR = BASE + 'nase-stock-foto-borrar';
+
+  // ---- PIN: el mismo de los chats (se guarda en este dispositivo) ----
+  const PIN_KEY = 'nase_chats_pin', PIN_URL = BASE + 'nase-chat-pin';
+  function leerPin() { try { return localStorage.getItem(PIN_KEY) || window.__pin || ''; } catch (e) { return window.__pin || ''; } }
+  function guardarPin(p) { window.__pin = p; try { localStorage.setItem(PIN_KEY, p); } catch (e) {} }
+  function borrarPin() { window.__pin = ''; try { localStorage.removeItem(PIN_KEY); } catch (e) {} }
+  const pinOverlay = document.getElementById('pinOverlay'), pinInput = document.getElementById('pinInput'), pinBtn = document.getElementById('pinBtn'), pinError = document.getElementById('pinError');
+  function pedirPin(aviso) { pinError.textContent = aviso || ''; pinInput.value = ''; pinOverlay.classList.add('visible'); setTimeout(function () { pinInput.focus(); }, 50); }
+  async function comprobarPin() {
+    const p = pinInput.value.trim(); if (!p) { pinError.textContent = 'Escribe el PIN.'; return; }
+    pinBtn.disabled = true; pinError.textContent = '';
+    try { const r = await fetch(PIN_URL, { method: 'POST', headers: { Authorization: 'Basic ' + btoa('nase:' + p) } });
+      if (r.status === 200) { guardarPin(p); pinOverlay.classList.remove('visible'); cargarLista(); } else pinError.textContent = 'PIN incorrecto.';
+    } catch (e) { pinError.textContent = 'No hay conexión. Inténtalo otra vez.'; } finally { pinBtn.disabled = false; }
+  }
+  pinBtn.addEventListener('click', comprobarPin);
+  pinInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); comprobarPin(); } });
+  function auth() { return { Authorization: 'Basic ' + btoa('nase:' + leerPin()) }; }
+  function sinPermiso(r) { if (r && (r.status === 401 || r.status === 403)) { borrarPin(); pedirPin('Vuelve a escribir el PIN.'); return true; } return false; }
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const estado = $('estado');
+  function ponEstado(t, error) { estado.className = error ? 'error' : ''; estado.innerHTML = t; }
+
+  // las fotos del movil se reducen antes de subir (mas rapido, se lee igual)
+  function reducir(file) {
+    return new Promise(function (ok) {
+      if (!/^image\//.test(file.type) || /gif/.test(file.type)) return ok(file);
+      const url = URL.createObjectURL(file); const img = new Image();
+      img.onload = function () { const max = 2200; let w = img.naturalWidth, h = img.naturalHeight; const k = Math.min(1, max / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
+        cv.toBlob(function (b) { ok(b ? new File([b], 'albaran.jpg', { type: 'image/jpeg' }) : file); }, 'image/jpeg', 0.88); };
+      img.onerror = function () { URL.revokeObjectURL(url); ok(file); }; img.src = url;
+    });
+  }
+
+  let actual = null;
+  async function subir(file) {
+    if (!file) return; if (!leerPin()) { pedirPin(); return; }
+    $('camBtn').disabled = $('fileBtn').disabled = true; $('revision').hidden = true;
+    ponEstado('<span class="cargando"></span>Leyendo el documento… (unos segundos)');
+    try {
+      const f = await reducir(file); const fd = new FormData(); fd.append('data', f, f.name || 'albaran');
+      const r = await fetch(URL_LEER, { method: 'POST', headers: auth(), body: fd });
+      if (sinPermiso(r)) { ponEstado(''); return; }
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || !j.ok) { ponEstado('No se ha podido leer. Prueba con otra foto más cerca y con buena luz.', true); return; }
+      if (!j.lineas || !j.lineas.length) { ponEstado('No he encontrado artículos en el documento. ¿Es un albarán o factura de proveedor?', true); return; }
+      actual = j; pintarRevision(j); ponEstado('');
+    } catch (e) { ponEstado('No hay conexión. Inténtalo otra vez.', true); }
+    finally { $('camBtn').disabled = $('fileBtn').disabled = false; $('camInput').value = ''; $('fileInput').value = ''; }
+  }
+
+  function pintarRevision(j) {
+    $('revDoc').textContent = [j.proveedor || 'Proveedor sin reconocer', j.tipo && j.numero ? j.tipo + ' ' + j.numero : (j.numero || ''), j.fecha_doc || ''].filter(Boolean).join(' · ');
+    const tb = $('filas'); tb.innerHTML = '';
+    j.lineas.forEach(function (l, i) {
+      const tr = document.createElement('tr'); if (l.duda) tr.className = 'duda';
+      const alb = esc(l.texto) + '<div class="stock">' + esc([l.cantidad_albaran, l.unidad].filter((x) => x != null && x !== '').join(' ')) + (l.detalle ? ' · ' + esc(l.detalle) : '') + '</div>';
+      const ops = (l.opciones || []).slice(); if (l.codart && !ops.some((o) => o.codart === l.codart)) ops.unshift({ codart: l.codart, desc: l.desc });
+      const sel = '<select data-i="' + i + '" class="art"><option value="">— No poner —</option>' + ops.map((o) => '<option value="' + esc(o.codart) + '"' + (o.codart === l.codart ? ' selected' : '') + '>' + esc(o.desc) + '</option>').join('') + '</select>';
+      tr.innerHTML = '<td class="txt-alb">' + alb + '</td><td>' + sel + '<div class="col-alb-m">' + alb + '</div>' + (l.duda ? '<div class="aviso">⚠️ Revísalo: no estoy seguro.</div>' : '') +
+        (l.stock_delsol != null ? '<div class="stock">Ahora en Delsol: ' + esc(l.stock_delsol) + '</div>' : '') + '</td>' +
+        '<td><input class="cant" type="number" inputmode="decimal" min="0" step="any" data-i="' + i + '" value="' + (l.cantidad != null ? esc(l.cantidad) : '') + '"></td>';
+      tb.appendChild(tr);
+    });
+    $('revision').hidden = false; $('revision').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  $('guardarBtn').addEventListener('click', async function () {
+    if (!actual) return; const sels = document.querySelectorAll('select.art'), cants = document.querySelectorAll('input.cant');
+    const lineas = []; let sinCant = 0;
+    sels.forEach(function (s, i) { if (!s.value) return; const c = Number(String(cants[i].value).replace(',', '.')); if (!(c > 0)) { sinCant++; return; }
+      lineas.push({ codart: s.value, desc: s.options[s.selectedIndex].text, cantidad: c, texto: actual.lineas[i].texto }); });
+    if (sinCant) { alert('Hay ' + sinCant + ' artículo(s) sin cantidad. Pon la cantidad o elige «— No poner —».'); return; }
+    if (!lineas.length) { alert('No hay ningún artículo para guardar.'); return; }
+    this.disabled = true;
+    try { const r = await fetch(URL_GUARDAR, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, auth()), body: JSON.stringify({ foto_id: actual.foto_id, fecha: actual.fecha, proveedor: actual.proveedor, tipo: actual.tipo, numero: actual.numero, lineas: lineas }) });
+      if (sinPermiso(r)) return; const j = await r.json().catch(() => null);
+      if (!r.ok || !j || !j.ok) { ponEstado('No se ha podido guardar. Inténtalo otra vez.', true); return; }
+      $('revision').hidden = true; actual = null; ponEstado('✅ Guardado: ' + j.guardadas + ' artículo(s). Los bots ya lo tienen en cuenta.'); cargarLista();
+    } catch (e) { ponEstado('No hay conexión. Inténtalo otra vez.', true); } finally { this.disabled = false; }
+  });
+  $('descartarBtn').addEventListener('click', function () { $('revision').hidden = true; actual = null; ponEstado(''); });
+
+  async function cargarLista() {
+    if (!leerPin()) return; const box = $('lista');
+    try { const r = await fetch(URL_LISTA, { headers: auth() }); if (sinPermiso(r)) return; const j = await r.json();
+      const fotos = (j && j.fotos) || []; if (!fotos.length) { box.innerHTML = '<span class="dim">Todavía no hay fotos.</span>'; return; }
+      const hoy = j.hoy; const ayer = new Date(new Date(hoy + 'T12:00:00Z').getTime() - 864e5).toISOString().slice(0, 10);
+      box.innerHTML = fotos.map(function (f) { const activa = f.fecha === hoy || f.fecha === ayer;
+        return '<div class="foto"><div class="cab"><div><b>' + esc(f.proveedor || 'Proveedor') + '</b> <span class="dim">' + esc(f.documento || '') + '</span><br><span class="dim">' + (f.fecha === hoy ? 'Hoy' : f.fecha === ayer ? 'Ayer' : esc(f.fecha.split('-').reverse().join('/'))) + '</span>' +
+          (activa ? '<span class="chip">la usan los bots</span>' : '<span class="chip off">ya no se usa</span>') + '</div><button class="btn peligro" data-borrar="' + esc(f.foto_id) + '">Borrar</button></div>' +
+          '<ul>' + f.lineas.map((l) => '<li>' + esc(l.cantidad) + ' × ' + esc(l.desc) + '</li>').join('') + '</ul></div>'; }).join('');
+    } catch (e) { box.innerHTML = '<span class="dim">No se ha podido cargar la lista.</span>'; }
+  }
+  $('lista').addEventListener('click', async function (e) {
+    const b = e.target.closest('[data-borrar]'); if (!b) return; if (!confirm('¿Borrar esta foto? Los bots dejarán de contar esa mercancía.')) return;
+    b.disabled = true; try { const r = await fetch(URL_BORRAR, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, auth()), body: JSON.stringify({ foto_id: b.getAttribute('data-borrar') }) }); if (sinPermiso(r)) return; cargarLista(); } catch (err) { b.disabled = false; }
+  });
+
+  $('camBtn').addEventListener('click', () => $('camInput').click());
+  $('fileBtn').addEventListener('click', () => $('fileInput').click());
+  $('camInput').addEventListener('change', (e) => subir(e.target.files[0]));
+  $('fileInput').addEventListener('change', (e) => subir(e.target.files[0]));
+  if (!leerPin()) pedirPin(); else cargarLista();
+})();
+</script>
+</body>
+</html>

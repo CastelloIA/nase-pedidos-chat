@@ -161,13 +161,28 @@
     });
   }
 
+  // la misma foto en 4 trozos ampliados que se solapan: así se lee la letra pequeña
+  function trozos(file) {
+    return new Promise(function (ok) {
+      if (!/^image\//.test(file.type) || /gif/.test(file.type)) return ok([]);
+      const url = URL.createObjectURL(file); const img = new Image();
+      img.onload = async function () {
+        const w = img.naturalWidth, h = img.naturalHeight, n = 4, alto = Math.round(h * 0.32), paso = (h - alto) / (n - 1), k = Math.min(4, 2000 / w), sal = [];
+        try { for (let i = 0; i < n; i++) { const cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(alto * k); const cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(img, 0, Math.round(i * paso), w, alto, 0, 0, cv.width, cv.height);
+          const b = await new Promise(function (z) { cv.toBlob(z, 'image/jpeg', 0.88); }); if (b) sal.push(b); } } catch (e) {}
+        URL.revokeObjectURL(url); ok(sal); };
+      img.onerror = function () { URL.revokeObjectURL(url); ok([]); }; img.src = url;
+    });
+  }
+
   let actual = null;
   async function subir(file) {
     if (!file) return; if (!leerPin()) { pedirPin(); return; }
     $('camBtn').disabled = $('fileBtn').disabled = true; $('revision').hidden = true;
-    ponEstado('<span class="cargando"></span>Leyendo el documento… (unos segundos)');
+    ponEstado('<span class="cargando"></span>Leyendo el documento… (puede tardar un minuto)');
     try {
       const f = await reducir(file); const fd = new FormData(); fd.append('data', f, f.name || 'albaran');
+      (await trozos(file)).forEach(function (b, i) { fd.append('trozo' + (i + 1), b, 'trozo' + (i + 1) + '.jpg'); });
       const r = await fetch(URL_LEER, { method: 'POST', headers: auth(), body: fd });
       if (sinPermiso(r)) { ponEstado(''); return; }
       const j = await r.json().catch(() => null);

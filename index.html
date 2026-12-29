@@ -542,7 +542,7 @@
       previa = red.url;
       const form = new FormData();
       form.append('data', red.blob, 'pedido.jpg');
-      const resp = await fetch(IMAGEN_WEBHOOK, { method: 'POST', body: form });
+      const resp = await fetch(IMAGEN_WEBHOOK, { method: 'POST', body: form, headers: cabeceraPin() });
       if (!resp.ok) {
         addMessage('No he podido leer la foto (error ' + resp.status + '). Inténtalo de nuevo o escríbelo.', 'error');
         return;
